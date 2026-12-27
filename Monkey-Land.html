@@ -494,7 +494,7 @@ function hostStep(dt,now){
     if(!E.some(e=>e.id===G.it))G.it=G.bots[0].id;
     const it=E.find(e=>e.id===G.it);
     if(now>G.itCd&&it&&!it.out)for(const e of E){if(e===it||e.out)continue;if(it.h.distanceTo(e.h)<.8||it.l.distanceTo(e.h)<.6||it.r.distanceTo(e.h)<.6){G.it=e.id;G.itCd=now+3000;break;}}
-    net.it=G.it;
+    if(G.it!==net.it){evSend({t:'it',id:G.it});net.it=G.it;}
     if(now-G.sT>1000){G.sT=now;if(G.it!==net.id)score++;}
   }
   // IA de bots
@@ -852,7 +852,7 @@ async function netConnect(){
   net.ws=ws;
   ws.onopen=()=>ws.send(JSON.stringify({t:'join',name:nm,room:key}));
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}onNet(m);};
-  ws.onclose=()=>{if(net.ws===ws){net.ws=null;netClose();net.status='Desconectado';dirty();}};
+  ws.onclose=()=>{if(net.ws===ws){net.ws=null;netClose();if(net.status!=='Sala llena')net.status='Desconectado';dirty();}};
   ws.onerror=()=>goOffline();
 }
 function netCollect(i){
