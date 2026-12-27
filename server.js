@@ -5,6 +5,7 @@ import path from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 
 const HTML_PATH = fileURLToPath(new URL('./Monkey-Land.html', import.meta.url));
+const COVER_PATH = fileURLToPath(new URL('./cover.png', import.meta.url));
 const ROOM_CODES = ['LAND1', 'LAND2', 'LAND3', 'LAND4'];
 const MODE_BY_SUFFIX = {
   B: 'bananas',
@@ -19,7 +20,8 @@ const MAX_MESSAGE_BYTES = 64 * 1024;
 const MAX_ACTIVE_ROOMS = 100;
 const MAX_MESSAGES_PER_SECOND = 60;
 const MAX_POSITION = 200;
-const HTML = readFileSync(HTML_PATH);
+const HTML = readFileSync(HTML_PATH, 'utf8');
+const COVER = readFileSync(COVER_PATH);
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isVector = value => Array.isArray(value)
@@ -115,13 +117,35 @@ export function createGameServer({ maxPlayers = 12 } = {}) {
     }
 
     if (url.pathname === '/' || url.pathname === '/Monkey-Land.html') {
+      const host = request.headers.host;
+      if (typeof host !== 'string' || !/^[a-z0-9.-]+(?::[0-9]{1,5})?$/i.test(host)) {
+        response.writeHead(400, headers).end('Invalid host');
+        return;
+      }
+      const forwardedProtocol = request.headers['x-forwarded-proto'];
+      const protocol = typeof forwardedProtocol === 'string'
+        && forwardedProtocol.split(',')[0].trim().toLowerCase() === 'https'
+        ? 'https'
+        : 'http';
+      const html = Buffer.from(HTML.replaceAll('__COVER_URL__', `${protocol}://${host}/cover.png`));
       response.writeHead(200, {
         ...headers,
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-cache',
-        'Content-Length': HTML.length,
+        'Content-Length': html.length,
       });
-      response.end(request.method === 'HEAD' ? undefined : HTML);
+      response.end(request.method === 'HEAD' ? undefined : html);
+      return;
+    }
+
+    if (url.pathname === '/cover.png') {
+      response.writeHead(200, {
+        ...headers,
+        'Content-Type': 'image/png',
+        'Cache-Control': 'public, max-age=3600',
+        'Content-Length': COVER.length,
+      });
+      response.end(request.method === 'HEAD' ? undefined : COVER);
       return;
     }
 
