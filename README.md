@@ -3,6 +3,7 @@
 Juego 3D para computadora y Meta Quest. El servidor sirve el juego y conecta jugadores por salas; la voz entre jugadores usa WebRTC.
 
 La página usa `Monkey Land` como título y `cover.png` como imagen de portada.
+Monkey Monster también está disponible en `/monkey-monster`.
 
 ## Probar en local
 

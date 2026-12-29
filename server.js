@@ -5,6 +5,7 @@ import path from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 
 const HTML_PATH = fileURLToPath(new URL('./Monkey-Land.html', import.meta.url));
+const MONSTER_HTML_PATH = fileURLToPath(new URL('./Monkey-Monster.html', import.meta.url));
 const COVER_PATH = fileURLToPath(new URL('./cover.png', import.meta.url));
 const ROOM_CODES = ['LAND1', 'LAND2', 'LAND3', 'LAND4'];
 const MODE_BY_SUFFIX = {
@@ -21,6 +22,7 @@ const MAX_ACTIVE_ROOMS = 100;
 const MAX_MESSAGES_PER_SECOND = 60;
 const MAX_POSITION = 200;
 const HTML = readFileSync(HTML_PATH, 'utf8');
+const MONSTER_HTML = readFileSync(MONSTER_HTML_PATH, 'utf8');
 const COVER = readFileSync(COVER_PATH);
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -110,6 +112,18 @@ export function createGameServer({ maxPlayers = 12 } = {}) {
         ...headers,
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
+        'Content-Length': body.length,
+      });
+      response.end(request.method === 'HEAD' ? undefined : body);
+      return;
+    }
+
+    if (url.pathname === '/monkey-monster' || url.pathname === '/monkey-monster/') {
+      const body = Buffer.from(MONSTER_HTML);
+      response.writeHead(200, {
+        ...headers,
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-cache',
         'Content-Length': body.length,
       });
       response.end(request.method === 'HEAD' ? undefined : body);

@@ -48,10 +48,11 @@ async function join(wsUrl, room, name) {
   return { socket, welcome: await welcome, initialState: await state };
 }
 
-test('serves the game and health endpoint', async () => {
+test('serves both games and the health endpoint', async () => {
   await withServer({}, async ({ baseUrl }) => {
-    const [game, health, cover] = await Promise.all([
+    const [game, monster, health, cover] = await Promise.all([
       fetch(baseUrl),
+      fetch(`${baseUrl}/monkey-monster`),
       fetch(`${baseUrl}/health`),
       fetch(`${baseUrl}/cover.png`),
     ]);
@@ -59,6 +60,8 @@ test('serves the game and health endpoint', async () => {
     const html = await game.text();
     assert.match(html, /<title>Monkey Land<\/title>/);
     assert.ok(html.includes(`content="${new URL('/cover.png', game.url).href}"`));
+    assert.equal(monster.status, 200);
+    assert.match(await monster.text(), /<title>Monkey Monster<\/title>/);
     assert.deepEqual(await health.json(), { status: 'ok' });
     assert.equal(cover.status, 200);
     assert.equal(cover.headers.get('content-type'), 'image/png');
