@@ -48,27 +48,21 @@ async function join(wsUrl, room, name) {
   return { socket, welcome: await welcome, initialState: await state };
 }
 
-test('serves both games and the health endpoint', async () => {
+test('serves Monkey Monster at the home page and the health endpoint', async () => {
   await withServer({}, async ({ baseUrl }) => {
-    const [game, monster, health, cover] = await Promise.all([
+    const [game, monster, health, removedGame] = await Promise.all([
       fetch(baseUrl),
       fetch(`${baseUrl}/monkey-monster`),
       fetch(`${baseUrl}/health`),
-      fetch(`${baseUrl}/cover.png`),
+      fetch(`${baseUrl}/Monkey-Land.html`),
     ]);
     assert.equal(game.status, 200);
     const html = await game.text();
-    assert.match(html, /<title>Monkey Land<\/title>/);
-    assert.ok(html.includes(`content="${new URL('/cover.png', game.url).href}"`));
+    assert.match(html, /<title>Monkey Monster<\/title>/);
     assert.equal(monster.status, 200);
     assert.match(await monster.text(), /<title>Monkey Monster<\/title>/);
+    assert.equal(removedGame.status, 404);
     assert.deepEqual(await health.json(), { status: 'ok' });
-    assert.equal(cover.status, 200);
-    assert.equal(cover.headers.get('content-type'), 'image/png');
-    assert.deepEqual(
-      [...new Uint8Array(await cover.arrayBuffer()).slice(0, 8)],
-      [137, 80, 78, 71, 13, 10, 26, 10],
-    );
   });
 });
 
